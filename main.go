@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	version     = "1.4.3"
+	version     = "1.4.5"
 	windowClass = "FancyBorderless"
 	restartFlag = "--restart"
 )

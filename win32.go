@@ -342,6 +342,28 @@ func frameWindow(h uintptr) uintptr {
 	return owner
 }
 
+// hotkeyWindow is the window whose title bar the hotkey means. Focus can be on an owned
+// surface that frameWindow leaves alone because it doesn't fill its frame, like a player's
+// video beside its channel list. Such a surface has no title bar of its own, so the hotkey
+// means its owner's.
+func hotkeyWindow(h uintptr) uintptr {
+	h = frameWindow(h)
+	if h == 0 || windowStyle(h)&frameStyles != 0 || getProp(h, propSavedStyle) != 0 || getProp(h, propHidden) != 0 {
+		return h
+	}
+	owner, _, _ := procGetWindow.Call(h, gwOwner)
+	if owner == 0 || windowPID(owner) != windowPID(h) || !isWindowVisible(owner) || windowExStyle(owner)&wsExToolWindow != 0 {
+		return h
+	}
+	if windowStyle(owner)&frameStyles == 0 && getProp(owner, propSavedStyle) == 0 && getProp(owner, propHidden) == 0 {
+		return h
+	}
+	if bar, _ := ownTitleBar(h); bar > 0 {
+		return h
+	}
+	return owner
+}
+
 // isHung reports a window that hasn't answered Windows for a few seconds. Changing its style
 // or position would wait for it, and FancyBorderless with it.
 func isHung(h uintptr) bool { r, _, _ := procIsHungAppWindow.Call(h); return r != 0 }

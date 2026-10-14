@@ -138,6 +138,41 @@ func TestClippedOwnedContentKeepsItsZone(t *testing.T) {
 	}
 }
 
+func TestHotkeyOnPartialSurfaceTargetsFrame(t *testing.T) {
+	owner, surface := ownedTestWindows(t)
+	// A video beside the player's channel list covers only part of the frame.
+	r := windowRect(surface)
+	r.Left += 300
+	if err := setWindowPos(surface, r, swpQuiet); err != nil {
+		t.Fatal(err)
+	}
+	if frameWindow(surface) != surface {
+		t.Fatal("fixture: a partial surface should not count as the frame's content")
+	}
+	if got := hotkeyWindow(surface); got != surface {
+		t.Fatalf("hotkey targets hidden owner %d", got)
+	}
+	// Shown off-screen and without activation, so nothing appears or takes focus.
+	o := windowRect(owner)
+	if err := setWindowPos(owner, rect{-30000, -30000, -30000 + o.width(), -30000 + o.height()}, swpQuiet); err != nil {
+		t.Fatal(err)
+	}
+	user32.NewProc("ShowWindow").Call(owner, 4) // SW_SHOWNOACTIVATE
+	if got := hotkeyWindow(surface); got != owner {
+		t.Fatalf("hotkey on the surface targets %d, want its frame %d", got, owner)
+	}
+	if got := hotkeyWindow(owner); got != owner {
+		t.Fatalf("hotkey on the frame targets %d, want itself", got)
+	}
+	// A dialog with a title bar of its own keeps the hotkey.
+	if err := setStyles(surface, windowStyle(surface)|wsCaption, windowExStyle(surface)); err != nil {
+		t.Fatal(err)
+	}
+	if got := hotkeyWindow(surface); got != surface {
+		t.Fatalf("framed dialog redirected to %d", got)
+	}
+}
+
 func TestOwnedDialogsStayIndependent(t *testing.T) {
 	for _, mode := range []string{"framed", "tool", "modal", "small", "managed"} {
 		t.Run(mode, func(t *testing.T) {

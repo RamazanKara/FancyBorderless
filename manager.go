@@ -1007,7 +1007,7 @@ func (m *manager) registerHotkeys() {
 // toggleTitleBar hides or shows the title bar of the window in front. The choice is
 // remembered for the app, so its other windows and later ones follow it.
 func (m *manager) toggleTitleBar() {
-	h := frameWindow(foregroundWindow())
+	h := hotkeyWindow(foregroundWindow())
 	if h == 0 || !m.isCandidate(h) {
 		return
 	}
@@ -1045,6 +1045,11 @@ func (m *manager) toggleTitleBar() {
 		m.showTitleBar(h, w, "hotkey")
 		m.notify(name + " keeps its title bar.")
 		return
+	}
+	if !w.titleBar && w.ownBar == 0 {
+		// A title bar the app draws itself may not have been there yet when the window was
+		// first measured, while the app was still starting up.
+		m.measureOwnBar(h, w)
 	}
 	if !w.titleBar && w.ownBar == 0 {
 		m.notify(name + " has no title bar to remove.")
