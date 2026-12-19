@@ -52,6 +52,30 @@ func TestSetKeepFromExtensionlessMenuEntry(t *testing.T) {
 	}
 }
 
+func TestSetKeepSofficeBin(t *testing.T) {
+	oldPath := configPath
+	configPath = filepath.Join(t.TempDir(), "config.json")
+	t.Cleanup(func() { configPath = oldPath })
+	h, _ := ownedTestWindows(t)
+	m := newManager()
+	m.hwnd = h
+	m.cfg = defaultConfig()
+	m.cfg.KeepTitleBarApps = []string{"soffice.bin.exe"}
+	m.windows[h] = &window{exe: `C:\Program Files\LibreOffice\program\soffice.bin`}
+	if !m.keepsTitleBar(`C:\Program Files\LibreOffice\program\soffice.bin`, false) {
+		t.Fatal("leftover soffice.bin.exe keep entry was ignored")
+	}
+	m.setKeep("soffice.bin", true)
+	procKillTimer.Call(m.hwnd, h)
+	if !m.keepsTitleBar(`C:\Program Files\LibreOffice\program\soffice.bin`, false) {
+		t.Fatal("soffice.bin did not keep its title bar")
+	}
+	loaded, err := loadConfig()
+	if err != nil || !reflect.DeepEqual(loaded.KeepTitleBarApps, []string{"soffice.bin"}) {
+		t.Fatalf("saved keep list = %v, %v; want [soffice.bin]", loaded.KeepTitleBarApps, err)
+	}
+}
+
 func TestInvalidHotkeyReloadKeepsSettings(t *testing.T) {
 	oldPath := configPath
 	configPath = filepath.Join(t.TempDir(), "config.json")

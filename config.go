@@ -97,15 +97,39 @@ func fileStamp(paths ...string) string {
 	return b.String()
 }
 
-// matchesApp compares exe file names case-insensitively; ".exe" is optional in the list.
+// canonicalAppName is the comparable process file name: trimmed, lower-case, and without a
+// trailing ".exe". Other extensions such as ".bin" stay, so LibreOffice's soffice.bin matches.
+func canonicalAppName(name string) string {
+	name = strings.ToLower(strings.TrimSpace(filepath.Base(name)))
+	if name == "." {
+		return ""
+	}
+	return strings.TrimSuffix(name, ".exe")
+}
+
+// storedAppName is the process file name written to the keep and remove lists. Tray labels
+// such as "Player" have no extension, so those still become "Player.exe". Names that already
+// include an extension, such as "soffice.bin", are kept as they are.
+func storedAppName(exeName string) string {
+	name := strings.TrimSpace(filepath.Base(exeName))
+	if name == "" || name == "." {
+		return name
+	}
+	if filepath.Ext(name) == "" {
+		return name + ".exe"
+	}
+	return name
+}
+
+// matchesApp compares process file names case-insensitively. ".exe" is optional, so "Game"
+// matches Game.exe; other extensions must match, so "soffice.bin" matches soffice.bin.
 func matchesApp(list []string, exePath string) bool {
-	name := strings.ToLower(filepath.Base(exePath))
+	name := canonicalAppName(exePath)
+	if name == "" {
+		return false
+	}
 	for _, entry := range list {
-		e := strings.ToLower(strings.TrimSpace(entry))
-		if !strings.HasSuffix(e, ".exe") {
-			e += ".exe"
-		}
-		if e == name {
+		if canonicalAppName(entry) == name {
 			return true
 		}
 	}

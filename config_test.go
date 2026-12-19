@@ -108,6 +108,24 @@ func TestParseHotkey(t *testing.T) {
 	}
 }
 
+func TestStoredAppName(t *testing.T) {
+	for _, tc := range []struct {
+		in, want string
+	}{
+		{"Player", "Player.exe"},
+		{"Player.exe", "Player.exe"},
+		{"soffice.bin", "soffice.bin"},
+		{`C:\Program Files\LibreOffice\program\soffice.bin`, "soffice.bin"},
+		{"  chrome.exe  ", "chrome.exe"},
+	} {
+		t.Run(tc.in, func(t *testing.T) {
+			if got := storedAppName(tc.in); got != tc.want {
+				t.Errorf("storedAppName = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestMatchesApp(t *testing.T) {
 	for _, tc := range []struct {
 		entry, path string
@@ -118,6 +136,10 @@ func TestMatchesApp(t *testing.T) {
 		{"game", `C:\Games\other.exe`, false},
 		{"game", `C:\Games\game-helper.exe`, false},
 		{"", `C:\Games\game.exe`, false},
+		{"soffice.bin", `C:\Program Files\LibreOffice\program\soffice.bin`, true},
+		{"soffice.bin.exe", `C:\Program Files\LibreOffice\program\soffice.bin`, true},
+		{"soffice.bin", `C:\Program Files\LibreOffice\program\soffice.exe`, false},
+		{"soffice", `C:\Program Files\LibreOffice\program\soffice.bin`, false},
 	} {
 		t.Run(tc.entry+"/"+tc.path, func(t *testing.T) {
 			if got := matchesApp([]string{tc.entry}, tc.path); got != tc.want {
